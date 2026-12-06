@@ -19,7 +19,7 @@ export const FAULT_CHIPS = [
 /** Renderiza el markup puro del formulario de nueva orden. */
 export function renderNewOrderTemplate(technicians = []) {
   return `
-    <section class="w-full max-w-4xl mx-auto bg-white rounded-2xl border border-slate-200/90 shadow-xl shadow-slate-300/40 overflow-hidden">
+    <section class="w-full max-w-4xl mx-auto bg-white rounded-2xl border border-slate-200/90 shadow-xl shadow-slate-300/40 overflow-x-clip touch-pan-y">
       <div class="h-1.5 w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-500"></div>
       <div class="p-4 sm:p-6 space-y-6">
         <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200/80">
@@ -113,7 +113,7 @@ export function renderNewOrderTemplate(technicians = []) {
               </div>
               <div class="relative">
                 <span class="absolute left-3.5 top-3.5 text-slate-400 pointer-events-none"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
-                <textarea id="falla-reportada" name="falla_reportada" rows="2" required placeholder="Describe la falla o toca los chips de arriba..." class="w-full resize-none overflow-y-auto max-h-48 pl-10 pr-4 py-3 text-base sm:text-lg font-medium rounded-xl border border-slate-300 bg-slate-50/70 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 focus:outline-none transition-all duration-150"></textarea>
+                <textarea id="falla-reportada" name="falla_reportada" rows="2" required placeholder="Describe la falla o toca los chips de arriba..." class="w-full min-h-[84px] resize-none overflow-hidden touch-pan-y pl-10 pr-4 py-3 text-base sm:text-lg font-medium rounded-xl border border-slate-300 bg-slate-50/70 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 focus:outline-none transition-all duration-150"></textarea>
               </div>
             </div>
             <div>
