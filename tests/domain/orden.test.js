@@ -3,6 +3,7 @@ import {
   buildAccessoriesPayload,
   isValidOrderNumber,
   normalizeOrderPayload,
+  validateCustomerContact,
   validateOrderPayload,
 } from '../../js/domain/orden.js';
 
@@ -77,5 +78,26 @@ describe('buildAccessoriesPayload', () => {
   });
   test('solo detalle', () => {
     expect(buildAccessoriesPayload(new Set(), ' funda ')).toBe('Detalle: funda');
+  });
+});
+
+describe('validateCustomerContact', () => {
+  test('normaliza nombre y teléfono válidos', () => {
+    expect(validateCustomerContact({ cliente_nombre: '  María López ', cliente_telefono: ' 3009876543 ' })).toEqual({
+      ok: true,
+      errors: {},
+      firstField: null,
+      data: { cliente_nombre: 'María López', cliente_telefono: '3009876543' },
+    });
+  });
+
+  test('rechaza cuando falta nombre o teléfono', () => {
+    const missingName = validateCustomerContact({ cliente_nombre: '   ', cliente_telefono: '3001112233' });
+    expect(missingName.ok).toBe(false);
+    expect(missingName.firstField).toBe('cliente_nombre');
+
+    const missingPhone = validateCustomerContact({ cliente_nombre: 'Carlos', cliente_telefono: '' });
+    expect(missingPhone.ok).toBe(false);
+    expect(missingPhone.firstField).toBe('cliente_telefono');
   });
 });

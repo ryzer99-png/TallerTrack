@@ -9,13 +9,16 @@ const REQUIRED_FIELDS = [
   ['falla_reportada', 'Indica la falla reportada'],
 ];
 
-/** Valida los campos obligatorios de una orden antes de enviarla a Supabase. */
-export function validateOrderPayload(payload) {
+const CONTACT_FIELDS = REQUIRED_FIELDS.filter(
+  ([field]) => field === 'cliente_nombre' || field === 'cliente_telefono'
+);
+
+function validateRequiredFields(payload, fields) {
   const src = payload && typeof payload === 'object' ? payload : {};
   const errors = {};
   let firstField = null;
 
-  for (const [field, message] of REQUIRED_FIELDS) {
+  for (const [field, message] of fields) {
     if (!String(src[field] ?? '').trim()) {
       errors[field] = message;
       if (!firstField) firstField = field;
@@ -23,6 +26,24 @@ export function validateOrderPayload(payload) {
   }
 
   return { ok: firstField === null, errors, firstField };
+}
+
+/** Valida los campos obligatorios de una orden antes de enviarla a Supabase. */
+export function validateOrderPayload(payload) {
+  return validateRequiredFields(payload, REQUIRED_FIELDS);
+}
+
+/** Valida y normaliza nombre y teléfono del cliente para actualización de contacto. */
+export function validateCustomerContact(payload) {
+  const src = payload && typeof payload === 'object' ? payload : {};
+  const result = validateRequiredFields(src, CONTACT_FIELDS);
+  return {
+    ...result,
+    data: {
+      cliente_nombre: String(src.cliente_nombre ?? '').trim(),
+      cliente_telefono: String(src.cliente_telefono ?? '').trim(),
+    },
+  };
 }
 
 /** Valida que el número de orden sea un entero positivo. */

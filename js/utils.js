@@ -69,6 +69,13 @@ export function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
+/** Ajusta la altura de un textarea según su contenido hasta un máximo controlado. */
+export function autoResizeTextarea(el, maxHeightPx = 192) {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = `${Math.min(el.scrollHeight, maxHeightPx)}px`;
+}
+
 export function formatDateTime(isoString) {
   if (!isoString) return '—';
   const date = new Date(isoString);

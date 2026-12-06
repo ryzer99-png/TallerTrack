@@ -1,4 +1,5 @@
 import { updateOrder } from '../services/ordenesService.js';
+import { openClientEditModal } from './clientEditModal.js';
 import {
   escapeHtml,
   formatCurrency,
@@ -105,6 +106,13 @@ export function renderDeliveredOrdersView(container, state, { onRefreshOrders })
     })
   );
 
+  container.querySelectorAll('[data-action="edit-client"]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const order = delivered.find((o) => String(o.id) === String(btn.dataset.id));
+      if (order) openClientEditModal(order, onRefreshOrders);
+    })
+  );
+
   container.querySelectorAll('[data-action="reenter-warranty"]').forEach((btn) =>
     btn.addEventListener('click', async () => {
       btn.disabled = true;
@@ -137,7 +145,19 @@ function renderDeliveredCard(order, techMap) {
         <div class="flex items-center gap-3">
           <div class="px-3.5 py-2 rounded-xl bg-slate-800 text-white font-mono font-black text-xl sm:text-2xl tracking-tight">#${escapeHtml(order.numero_orden)}</div>
           <div>
-            <h3 class="text-lg font-black text-slate-900 leading-tight">${escapeHtml(order.cliente_nombre)}</h3>
+            <div class="flex items-center gap-1.5">
+              <h3 class="text-lg font-black text-slate-900 leading-tight">${escapeHtml(order.cliente_nombre)}</h3>
+              <button
+                type="button"
+                data-action="edit-client"
+                data-id="${escapeHtml(order.id)}"
+                title="Editar datos del cliente"
+                aria-label="Editar datos del cliente"
+                class="shrink-0 w-7 h-7 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-500 hover:text-blue-700 border border-slate-200 hover:border-blue-300 flex items-center justify-center transition-colors"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              </button>
+            </div>
             <p class="text-xs sm:text-sm font-bold text-slate-500">📞 ${escapeHtml(order.cliente_telefono)} · Ingreso: ${escapeHtml(formatDateTime(order.fecha_ingreso))}</p>
             <p class="text-xs sm:text-sm font-extrabold text-emerald-800 mt-0.5">📅 Entregado: ${order.fecha_entrega ? escapeHtml(formatDateTime(order.fecha_entrega)) : 'Sin fecha registrada'}</p>
           </div>

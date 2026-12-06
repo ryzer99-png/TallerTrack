@@ -37,7 +37,19 @@ export function renderOrderCard(order, techMap) {
             #${escapeHtml(order.numero_orden)}
           </div>
           <div class="min-w-0">
-            <h3 class="text-lg sm:text-xl font-black text-slate-900 leading-tight truncate">${escapeHtml(order.cliente_nombre)}</h3>
+            <div class="flex items-center gap-1.5">
+              <h3 class="text-lg sm:text-xl font-black text-slate-900 leading-tight truncate">${escapeHtml(order.cliente_nombre)}</h3>
+              <button
+                type="button"
+                data-action="edit-client"
+                data-id="${escapeHtml(order.id)}"
+                title="Editar datos del cliente"
+                aria-label="Editar datos del cliente"
+                class="shrink-0 w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-500 hover:text-blue-700 border border-slate-200 hover:border-blue-300 flex items-center justify-center transition-colors"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              </button>
+            </div>
             <p class="text-xs sm:text-sm font-bold text-slate-600 break-words">📞 ${escapeHtml(order.cliente_telefono)} · ${escapeHtml(formatDateTime(order.fecha_ingreso))}</p>
           </div>
         </div>

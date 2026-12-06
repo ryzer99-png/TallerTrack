@@ -123,4 +123,23 @@ describe('updateOrder', () => {
     expect(typeof sent[0].fecha_entrega).toBe('string');
     expect(sent[1].fecha_entrega).toBeNull();
   });
+
+  test('actualizar datos del cliente en modo demo no altera estado ni duplica la orden', async () => {
+    const svc = createOrdenesService({ getClient: () => null, getToken: () => '', sleep: noSleep });
+    const created = await svc.createOrder(payload);
+    const beforeCount = (await svc.listOrders()).length;
+
+    const updated = await svc.updateOrder(created.id, {
+      cliente_nombre: 'Ana María',
+      cliente_telefono: '3112223344',
+    });
+
+    const all = await svc.listOrders();
+    expect(all.length).toBe(beforeCount);
+    expect(updated.id).toBe(created.id);
+    expect(updated.numero_orden).toBe(created.numero_orden);
+    expect(updated.estado).toBe(created.estado);
+    expect(updated.cliente_nombre).toBe('Ana María');
+    expect(updated.cliente_telefono).toBe('3112223344');
+  });
 });

@@ -2,6 +2,7 @@ import { openDeliveryConfirmModal } from '../deliveryModal.js';
 import { updateOrder } from '../services/ordenesService.js';
 import { escapeHtml, showToast } from '../utils.js';
 import { openAddTechnicianModal } from './addTechnicianModal.js';
+import { openClientEditModal } from './clientEditModal.js';
 import { BOARD_COLUMNS, renderWorkCard } from './pendingCard.js';
 
 /** Renderiza el tablero Kanban de equipos pendientes y su filtro por técnico. */
@@ -121,6 +122,12 @@ export function renderPendingBoardView(container, state, { onRefreshOrders }) {
   });
 
   container.querySelector('#add-technician-btn')?.addEventListener('click', () => openAddTechnicianModal(onRefreshOrders));
+  container.querySelectorAll('[data-action="edit-client"]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const order = activeOrders.find((o) => String(o.id) === String(btn.dataset.id));
+      if (order) openClientEditModal(order, onRefreshOrders);
+    })
+  );
   container.querySelectorAll('[data-tech-filter]').forEach((btn) =>
     btn.addEventListener('click', () => {
       state.selectedTechnicianFilter = btn.dataset.techFilter;

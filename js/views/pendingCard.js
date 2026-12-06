@@ -48,10 +48,22 @@ export function renderWorkCard(order, col, technicians, techMap) {
       <div class="space-y-1">
         <p class="font-bold text-slate-900 text-sm leading-snug">${escapeHtml(order.tipo_equipo)}</p>
         <p class="text-xs text-slate-600 line-clamp-2">${escapeHtml(order.falla_reportada)}</p>
-        <p class="text-xs text-slate-500 font-medium flex items-center gap-1.5 pt-0.5">
-          <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          <span class="truncate">${escapeHtml(order.cliente_nombre)}</span>
-        </p>
+        <div class="flex items-center justify-between gap-1.5 pt-0.5">
+          <p class="text-xs text-slate-500 font-medium flex items-center gap-1.5 min-w-0">
+            <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span class="truncate">${escapeHtml(order.cliente_nombre)}</span>
+          </p>
+          <button
+            type="button"
+            data-action="edit-client"
+            data-id="${escapeHtml(order.id)}"
+            title="Editar datos del cliente"
+            aria-label="Editar datos del cliente"
+            class="shrink-0 w-7 h-7 rounded-md bg-slate-100 hover:bg-blue-50 text-slate-500 hover:text-blue-700 border border-slate-200 hover:border-blue-300 flex items-center justify-center transition-colors"
+          >
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
+        </div>
       </div>
 
       <div class="flex items-center gap-2 px-2.5 rounded-lg border border-slate-200 bg-slate-50/80 hover:bg-slate-100/80 transition-colors">

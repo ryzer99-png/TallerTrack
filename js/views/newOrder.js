@@ -1,7 +1,7 @@
 import { buildEquipmentCatalog, normalizeEquipmentKey } from '../domain/equipos.js';
 import { buildAccessoriesPayload, validateOrderPayload } from '../domain/orden.js';
 import { createOrder } from '../services/ordenesService.js';
-import { escapeHtml, showToast } from '../utils.js';
+import { autoResizeTextarea, escapeHtml, showToast } from '../utils.js';
 import { showOrderConfirmationModal } from './newOrderConfirmModal.js';
 import { renderNewOrderTemplate } from './newOrderTemplate.js';
 import { bindReturningClientLookup } from './returningClientBox.js';
@@ -138,6 +138,7 @@ export function renderNewOrderView(container, { technicians = [], getOrders = ()
     selectedTechnicianId = null;
     isUrgent = false;
     container.querySelector('#observaciones').value = 'Revisar y cotizar antes de reparar';
+    faultInput.style.height = '';
     returningClient.clearBox();
     syncEquipmentUI();
     syncAccessoriesUI();
@@ -173,11 +174,13 @@ export function renderNewOrderView(container, { technicians = [], getOrders = ()
     accDetailInput.value.trim() ? selectedAccessories.delete('Sin accesorios') : selectedAccessories.size === 0 && selectedAccessories.add('Sin accesorios');
     syncAccessoriesUI();
   });
+  faultInput.addEventListener('input', () => autoResizeTextarea(faultInput));
   faultButtons.forEach((btn) => btn.addEventListener('click', () => {
     const text = btn.dataset.fault;
     const current = faultInput.value.trim();
     if (!current) faultInput.value = text;
     else if (!current.toLowerCase().includes(text.toLowerCase())) faultInput.value = `${current}, ${text} `;
+    autoResizeTextarea(faultInput);
     faultInput.focus();
   }));
 

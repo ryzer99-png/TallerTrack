@@ -2,6 +2,7 @@ import { openDeliveryConfirmModal } from '../deliveryModal.js';
 import { updateOrder } from '../services/ordenesService.js';
 import { escapeHtml, getPublicOrderUrl, paginateItems, renderPaginationBar, showToast } from '../utils.js';
 import { FILTER_OPTIONS, renderOrderCard } from './activeOrderCard.js';
+import { openClientEditModal } from './clientEditModal.js';
 import { openCostModal } from './costModal.js';
 
 /** Renderiza la lista de órdenes activas en taller con búsqueda, filtros y paginación. */
@@ -152,6 +153,13 @@ export function renderActiveOrdersView(container, state, { onRefreshOrders }) {
     btn.addEventListener('click', () => {
       const order = orders.find((o) => String(o.id) === String(btn.dataset.id));
       if (order) openCostModal(order, onRefreshOrders);
+    })
+  );
+
+  container.querySelectorAll('[data-action="edit-client"]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const order = orders.find((o) => String(o.id) === String(btn.dataset.id));
+      if (order) openClientEditModal(order, onRefreshOrders);
     })
   );
 
