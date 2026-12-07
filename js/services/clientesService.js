@@ -1,5 +1,20 @@
+import { normalizeEquipmentKey } from '../domain/equipos.js';
 import { readDemoOrders } from './demoStore.js';
 import { getSupabaseClient } from './supabaseClient.js';
+
+/** Elimina equipos repetidos por variante de mayúsculas o tildes conservando la primera forma. */
+export function dedupeEquipmentNames(names = []) {
+  const seen = new Set();
+  const result = [];
+  for (const raw of names) {
+    const clean = String(raw || '').trim();
+    const key = normalizeEquipmentKey(clean);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    result.push(clean);
+  }
+  return result;
+}
 
 function aggregateClientsFromOrders(orders, qLower, digits) {
   const map = new Map();
@@ -30,7 +45,7 @@ function aggregateClientsFromOrders(orders, qLower, digits) {
     .map((c) => ({
       nombre: c.nombre,
       telefono: c.telefono,
-      equipos: Array.from(c.equipos),
+      equipos: dedupeEquipmentNames(Array.from(c.equipos)),
       totalOrdenes: c.totalOrdenes,
     }));
 }
@@ -68,7 +83,7 @@ export async function findReturningClients(rawQuery) {
     return data.map((c) => ({
       nombre: c.nombre,
       telefono: c.telefono,
-      equipos: (c.equipos || []).map((e) => e.tipo_equipo).filter(Boolean),
+      equipos: dedupeEquipmentNames((c.equipos || []).map((e) => e.tipo_equipo)),
       totalOrdenes: Array.isArray(c.ordenes) ? c.ordenes.length : 0,
     }));
   }

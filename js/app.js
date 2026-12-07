@@ -38,6 +38,9 @@ const state = {
 };
 
 let unsubscribeRealtime = null;
+let hasLoadedOrders = false;
+let isFetchingOrders = false;
+let queuedReload = null;
 
 const appRoot = document.getElementById('app-root');
 const headerEl = document.getElementById('workshop-header');
@@ -83,6 +86,37 @@ function updateHeaderUI() {
   connectionBadge.innerHTML = `<span class="w-2 h-2 rounded-full ${info.dot}"></span>${info.text}`;
 }
 
+const SEARCH_INPUT_IDS = ['orders-search-input', 'pending-search-input', 'delivered-search-input'];
+
+function buildDataSnapshot(orders, technicians) {
+  return JSON.stringify([orders, technicians]);
+}
+
+function renderCurrentViewPreservingViewport() {
+  const scrollX = window.scrollX;
+  const scrollY = window.scrollY;
+  const activeEl = document.activeElement;
+  const focusedSearch =
+    activeEl && SEARCH_INPUT_IDS.includes(activeEl.id)
+      ? { id: activeEl.id, start: activeEl.selectionStart, end: activeEl.selectionEnd }
+      : null;
+
+  renderCurrentView();
+
+  if (focusedSearch) {
+    const nextInput = document.getElementById(focusedSearch.id);
+    if (nextInput) {
+      nextInput.focus({ preventScroll: true });
+      if (typeof focusedSearch.start === 'number' && typeof focusedSearch.end === 'number') {
+        nextInput.setSelectionRange(focusedSearch.start, focusedSearch.end);
+      }
+    }
+  }
+  window.scrollTo(scrollX, scrollY);
+}
+
+const refreshOrders = () => loadOrders();
+
 function renderCurrentView() {
   updateHeaderUI();
 
@@ -92,38 +126,69 @@ function renderCurrentView() {
       : 'w-full max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-28 sm:pb-16';
 
   if (state.currentView === 'publica') return renderPublicOrderView(appRoot, state.publicOrderId);
-  if (state.currentView === 'pendientes') return renderPendingBoardView(appRoot, state, { onRefreshOrders: loadOrders });
-  if (state.currentView === 'activas') return renderActiveOrdersView(appRoot, state, { onRefreshOrders: loadOrders });
-  if (state.currentView === 'entregados') return renderDeliveredOrdersView(appRoot, state, { onRefreshOrders: loadOrders });
+  if (state.currentView === 'pendientes') return renderPendingBoardView(appRoot, state, { onRefreshOrders: refreshOrders });
+  if (state.currentView === 'activas') return renderActiveOrdersView(appRoot, state, { onRefreshOrders: refreshOrders });
+  if (state.currentView === 'entregados') return renderDeliveredOrdersView(appRoot, state, { onRefreshOrders: refreshOrders });
 
   renderNewOrderView(appRoot, {
     technicians: state.technicians,
     getOrders: () => state.orders,
-    onOrderCreated: () => loadOrders(),
+    onOrderCreated: refreshOrders,
     onGoToActive: () => goTo('activas'),
   });
 }
 
-async function loadOrders() {
+async function loadOrders({ silent = false } = {}) {
+  if (isFetchingOrders) {
+    queuedReload = { silent: queuedReload ? queuedReload.silent && silent : silent };
+    return;
+  }
+
+  isFetchingOrders = true;
+  const showInitialLoader = !silent && !hasLoadedOrders && state.orders.length === 0;
+  if (showInitialLoader) {
+    state.isLoading = true;
+    if (['activas', 'pendientes', 'entregados'].includes(state.currentView)) renderCurrentView();
+  }
+
+  const prevSnapshot = buildDataSnapshot(state.orders, state.technicians);
   const prevTechCount = state.technicians.length;
-  state.isLoading = true;
-  if (['activas', 'pendientes', 'entregados'].includes(state.currentView)) renderCurrentView();
+  const prevView = state.currentView;
+  let scanApplied = false;
 
   try {
     const [orders, technicians] = await Promise.all([listOrders(), listTechnicians()]);
     state.orders = orders;
     state.technicians = technicians;
-    applyPendingScanFilter();
+    hasLoadedOrders = true;
+    scanApplied = applyPendingScanFilter();
   } catch (err) {
-    showToast(`No se pudieron cargar las órdenes: ${err.message}`, 'error');
+    if (!silent) {
+      showToast(`No se pudieron cargar las órdenes: ${err.message}`, 'error');
+    }
   } finally {
+    const wasLoading = state.isLoading;
     state.isLoading = false;
+    isFetchingOrders = false;
     updateHeaderUI();
-    if (
-      ['activas', 'pendientes', 'entregados'].includes(state.currentView) ||
-      (state.currentView === 'nueva' && prevTechCount !== state.technicians.length)
-    ) {
+
+    const dataChanged = prevSnapshot !== buildDataSnapshot(state.orders, state.technicians);
+    const viewChanged = state.currentView !== prevView;
+
+    if (['activas', 'pendientes', 'entregados'].includes(state.currentView)) {
+      if (wasLoading || scanApplied || viewChanged) {
+        renderCurrentView();
+      } else if (dataChanged) {
+        renderCurrentViewPreservingViewport();
+      }
+    } else if (state.currentView === 'nueva' && prevTechCount !== state.technicians.length) {
       renderCurrentView();
+    }
+
+    if (queuedReload) {
+      const nextOpts = queuedReload;
+      queuedReload = null;
+      if (state.isAuthorized) loadOrders(nextOpts);
     }
   }
 }
@@ -133,7 +198,7 @@ function initRealtime() {
   unsubscribeRealtime = subscribeToOrders({
     onDataChange: () => {
       if (state.currentView === 'publica') renderPublicOrderView(appRoot, state.publicOrderId);
-      else loadOrders();
+      else loadOrders({ silent: true });
     },
     onStatusChange: (status) => {
       state.realtimeStatus = status;
@@ -143,7 +208,7 @@ function initRealtime() {
 }
 
 function applyPendingScanFilter() {
-  if (!state.scanOrderId || state.orders.length === 0) return;
+  if (!state.scanOrderId || state.orders.length === 0) return false;
 
   const target = String(state.scanOrderId);
   const matched = state.orders.find((o) => String(o.id) === target || String(o.numero_orden) === target);
@@ -151,7 +216,7 @@ function applyPendingScanFilter() {
 
   if (!matched) {
     showToast('No se encontró la orden escaneada', 'error');
-    return;
+    return false;
   }
 
   if (matched.estado === 'Entregado') {
@@ -165,6 +230,7 @@ function applyPendingScanFilter() {
     state.searchQuery = String(matched.numero_orden);
     window.history.replaceState({}, '', '/#/activas');
   }
+  return true;
 }
 
 function handleRouteChange() {
@@ -208,6 +274,8 @@ logoutDeviceBtn?.addEventListener('click', () => {
     onLocked: () => {
       unsubscribeRealtime?.();
       unsubscribeRealtime = null;
+      hasLoadedOrders = false;
+      queuedReload = null;
       state.isAuthorized = false;
       state.orders = [];
       state.technicians = [];

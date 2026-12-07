@@ -125,8 +125,6 @@ export function renderNewOrderView(container, { technicians = [], getOrders = ()
     container,
     clientNameInput,
     clientPhoneInput,
-    eqInput,
-    onEquipmentPicked: syncEquipmentUI,
   });
 
   function resetFormState() {

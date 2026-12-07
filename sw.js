@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'teleradio-static-v6';
+const CACHE_VERSION = 'teleradio-static-v7';
 
 const PRECACHE_ASSETS = [
   '/',

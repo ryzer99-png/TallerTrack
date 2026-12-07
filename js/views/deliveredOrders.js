@@ -89,7 +89,19 @@ export function renderDeliveredOrdersView(container, state, { onRefreshOrders })
     }
   });
 
-  container.querySelector('#refresh-delivered-btn')?.addEventListener('click', () => onRefreshOrders?.());
+  const refreshBtn = container.querySelector('#refresh-delivered-btn');
+  refreshBtn?.addEventListener('click', async () => {
+    refreshBtn.disabled = true;
+    refreshBtn.textContent = '↻ Actualizando...';
+    try {
+      await onRefreshOrders?.();
+    } finally {
+      if (refreshBtn.isConnected) {
+        refreshBtn.disabled = false;
+        refreshBtn.textContent = '↻ Actualizar';
+      }
+    }
+  });
   container.querySelectorAll('[data-page-action]').forEach((btn) =>
     btn.addEventListener('click', () => {
       const dir = btn.dataset.pageAction;
@@ -108,7 +120,7 @@ export function renderDeliveredOrdersView(container, state, { onRefreshOrders })
 
   container.querySelectorAll('[data-action="edit-client"]').forEach((btn) =>
     btn.addEventListener('click', () => {
-      const order = delivered.find((o) => String(o.id) === String(btn.dataset.id));
+      const order = deliveredOrders.find((o) => String(o.id) === String(btn.dataset.id));
       if (order) openClientEditModal(order, onRefreshOrders);
     })
   );

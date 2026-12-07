@@ -98,7 +98,19 @@ export function renderActiveOrdersView(container, state, { onRefreshOrders }) {
     }
   });
 
-  container.querySelector('#refresh-orders-btn')?.addEventListener('click', () => onRefreshOrders?.());
+  const refreshBtn = container.querySelector('#refresh-orders-btn');
+  refreshBtn?.addEventListener('click', async () => {
+    refreshBtn.disabled = true;
+    refreshBtn.textContent = '↻ Actualizando...';
+    try {
+      await onRefreshOrders?.();
+    } finally {
+      if (refreshBtn.isConnected) {
+        refreshBtn.disabled = false;
+        refreshBtn.textContent = '↻ Actualizar';
+      }
+    }
+  });
 
   container.querySelectorAll('[data-filter-status]').forEach((btn) =>
     btn.addEventListener('click', () => {
