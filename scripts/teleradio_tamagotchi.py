@@ -573,87 +573,114 @@ def _build_art(state: str, tick: int) -> tuple[str, list[str], str, str]:
     """Retorna (color, lineas_ascii_arte, titulo_estado, mensaje_estado)."""
     if state == STATE_IDLE:
         blink = (tick % 16) in (13, 14)
-        face = "( - _ - )" if blink else ("( ^ w ^ )" if (tick // 8) % 2 == 0 else "( ^ _ ^ )")
+        eyes = "( - )    ( - )" if blink else ("( ^ )    ( ^ )" if (tick // 8) % 2 == 0 else "( o )    ( o )")
+        mouth = "     \\______/     " if not blink else "       ____       "
         spark = "*" if tick % 4 == 0 else "+"
+        zz = "zZ" if blink else "  "
         art = [
-            f"  .----------.  {spark}",
-            f" | {face}  |",
-            " |   ______   |  ",
-            "  '----------'   ",
-            "   |  [OK]  | zZ " if blink else "   |  [OK]  |    ",
+            f"     .------------------------.   {spark} ",
+            "    /   .------------------.   \\    ",
+            "   |   |                    |   |   ",
+            f"   |   |   {eyes}   |   |   ",
+            f"   |   |        ww       {zz} |   |   ",
+            f"   |   | {mouth} |   |   ",
+            "   |   |                    |   |   ",
+            "    \\   '------------------'   /    ",
+            "     '-----[   O K   ]--------'     ",
+            "        (o)     (o)     (o)         ",
         ]
         return FG_BRIGHT_GREEN, art, "REPOSO · ONLINE", "Listo y esperando nueva orden en Teleradio"
 
     if state == STATE_NO_PRINTER:
-        face = "( ? _ ? )" if tick % 4 in (2, 3) else "( o _ O )"
-        qmark = "?" if tick % 2 == 0 else "!"
+        eyes = "( ? )    ( ? )" if tick % 4 in (2, 3) else "( o )    ( O )"
+        qmark = "? !" if tick % 2 == 0 else "! ?"
         art = [
-            f"  .------------.  {qmark}",
-            f" | {face}  | ",
-            " |  SIN IMPRES. | ",
-            "  '------------'  ",
-            "   | [NO USB] |   ",
+            f"     .------------------------.  {qmark}",
+            "    /   .------------------.   \\    ",
+            "   |   |                    |   |   ",
+            f"   |   |   {eyes}   |   |   ",
+            "   |   |         __         |   |   ",
+            "   |   |    SIN IMPRESORA   |   |   ",
+            "   |   |                    |   |   ",
+            "    \\   '------------------'   /    ",
+            "     '-----[  NO USB  ]-------'     ",
+            "        (o)     (o)     (o)         ",
         ]
         return FG_BRIGHT_YELLOW, art, "SIN IMPRESORA", "No se detecta impresora USB ni cola CUPS"
 
     if state == STATE_PRINTING:
-        faces = ["( ^ O ^ )", "( * u * )", "( ^ 0 ^ )", "( * o * )"]
-        face = faces[tick % len(faces)]
+        eyes = ["( ^ )    ( ^ )", "( * )    ( * )", "( ^ )    ( ^ )", "( o )    ( o )"][tick % 4]
         step = tick % 4
-        paper = [
-            ["  |  [======]  |", "  |   #ORDEN   |", "  '------------'"],
-            ["  |  [======]  |", "  | TELERADIO  |", "  |   #ORDEN   |"],
-            ["  |  [======]  |", "  |  QR READY  |", "  | TELERADIO  |"],
-            ["  |  [======]  |", "  |   LISTO!   |", "  |  QR READY  |"],
+        bar = ["[###.........]", "[######......]", "[#########...]", "[############]"][step]
+        ticket = [
+            ["     |  TELERADIO  |      ", "     |   #ORDEN    |      ", "     |  =========  |      "],
+            ["     |   #ORDEN    |      ", "     |  QR READY!  |      ", "     |  TELERADIO  |      "],
+            ["     |  QR READY!  |      ", "     |   LISTO!!   |      ", "     |   #ORDEN    |      "],
+            ["     |   LISTO!!   |      ", "     |  =========  |      ", "     |  QR READY!  |      "],
         ][step]
-        bar = ["[###.......]", "[######....]", "[#########.]", "[##########]"][step]
+        spark = "*" if tick % 2 == 0 else "+"
         art = [
-            "  .------------.",
-            f" | {face}   |",
-            " |  IMPRIMIENDO |",
-            f" |  {bar:<12}|",
-            *paper,
+            f"     .------------------------.  {spark} {spark}",
+            "    /   .------------------.   \\    ",
+            f"   |   |   {eyes}   |   |   ",
+            "   |   |        oooo        |   |   ",
+            f"   |   |   {bar}   |   |   ",
+            "   |   '--------------------'   |   ",
+            f"    \\{ticket[0]}/    ",
+            f"     '{ticket[1]}'     ",
+            f"      {ticket[2]}      ",
+            "          '-------------'           ",
         ]
         return FG_BRIGHT_CYAN, art, "IMPRIMIENDO ETIQUETA", "Enviando datos a impresora de taller..."
 
     if state == STATE_OFFLINE_PRINTING:
-        face = "( x _ x )" if tick % 2 == 0 else "( X _ o )"
-        paper_line = "  |  [LOCAL!]  |" if tick % 2 == 0 else "  |  [PAPEL>]  |"
+        eyes = "( X )    ( o )" if tick % 2 == 0 else "( x )    ( O )"
+        tag = "[LOCAL][USB>>]" if tick % 2 == 0 else "[USB>>][LOCAL]"
         art = [
-            " ! SIN INTERNET !",
-            "  .------------.",
-            f" | {face}   |",
-            " |  USB/LOCAL   |",
-            paper_line,
-            "  '------------' ",
+            "  !! .------------------------. !!  ",
+            "    /   .------------------.   \\    ",
+            f"   |   |   {eyes}   |   |   ",
+            "   |   |        ~~~~        |   |   ",
+            f"   |   |   {tag}   |   |   ",
+            "   |   '--------------------'   |   ",
+            "    \\     | SIN INTERNET|      /    ",
+            "     '----| IMPR. LOCAL |-----'     ",
+            "          |  =========  |           ",
+            "          '-------------'           ",
         ]
         return FG_BRIGHT_YELLOW, art, "SIN INTERNET · IMPRIMIENDO EN LOCAL", "Red caida, pero imprimiendo localmente"
 
     if state == STATE_OFFLINE:
-        faces = ["( x _ x )", "( X _ x )", "( x _ ~ )", "( x _ x )"]
-        face = faces[tick % len(faces)]
+        eyes = ["( X )    ( x )", "( x )    ( X )", "( x )    ( ~ )", "( X )    ( x )"][tick % 4]
         warn = "!!" if tick % 2 == 0 else ".."
         art = [
-            f"  {warn} SIN RED {warn}  ",
-            "  .------------.",
-            f" | {face}   |",
-            " |    /\\__/\\    |",
-            "  '------------' ",
-            "  Reconectando...",
+            f"  {warn} .------------------------. {warn}  ",
+            "    /   .------------------.   \\    ",
+            "   |   |                    |   |   ",
+            f"   |   |   {eyes}   |   |   ",
+            "   |   |         ~~         |   |   ",
+            "   |   |    SIN INTERNET    |   |   ",
+            "   |   |                    |   |   ",
+            "    \\   '------------------'   /    ",
+            "     '-----[ OFFLINE  ]-------'     ",
+            "        (o)     (o)     (o)         ",
         ]
         return FG_BRIGHT_RED, art, "SIN INTERNET (OFFLINE)", "Sin salida a internet · Revisa Wi-Fi o cable"
 
     # STATE_ERROR_STUCK
-    faces = ["( ; _ ; )", "( > _ < )", "( T _ T )", "( ; _ ; )"]
-    face = faces[tick % len(faces)]
+    eyes = ["( ; )    ( ; )", "( > )    ( < )", "( T )    ( T )", "( ; )    ( ; )"][tick % 4]
     bang = "[!]" if tick % 2 == 0 else " ! "
     art = [
-        f" {bang} COLA ATASCADA {bang}",
-        "   .------------.   ",
-        f"  | {face}   |   ",
-        "  |   X_PAPEL?   |   ",
-        "   '------------'   ",
-        " Revisar impresora! ",
+        f" {bang} .------------------------. {bang} ",
+        "    /   .------------------.   \\    ",
+        "   |   |                    |   |   ",
+        f"   |   |   {eyes}   |   |   ",
+        "   |   |        /^^\\        |   |   ",
+        "   |   |   COLA ATASCADA!   |   |   ",
+        "   |   |                    |   |   ",
+        "    \\   '------------------'   /    ",
+        "     '-----[  ALERTA  ]-------'     ",
+        "        (o)     (o)     (o)         ",
     ]
     return FG_BRIGHT_RED, art, "ALERTA DE IMPRESORA", "Trabajo detenido o impresora sin responder"
 
@@ -703,6 +730,8 @@ def render_frame(
     add_row("", color)
 
     # Área central con el Tamagotchi centrado como bloque uniforme
+    if rows >= 28:
+        add_row("", color)
     sprite_width = max((len(a) for a in art_lines), default=0)
     block_left_pad = max(1, (inner - sprite_width) // 2)
     for art in art_lines:
@@ -713,6 +742,8 @@ def render_frame(
         left_pad = max(1, (inner - len(msg)) // 2)
         add_row((" " * left_pad) + f"{SGR_BOLD}{FG_BRIGHT_YELLOW}{msg}{SGR_RESET}", color)
 
+    if rows >= 28:
+        add_row("", color)
     add_row("", color)
     add_border(box["ml"], box["h"], box["mr"], FG_BRIGHT_BLACK)
 
