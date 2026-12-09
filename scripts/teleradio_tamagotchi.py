@@ -47,6 +47,7 @@ FG_BRIGHT_CYAN = "\x1b[96m"
 FG_BRIGHT_WHITE = "\x1b[97m"
 
 STATE_IDLE = "IDLE"
+STATE_NO_PRINTER = "NO_PRINTER"
 STATE_PRINTING = "PRINTING"
 STATE_OFFLINE = "OFFLINE"
 STATE_OFFLINE_PRINTING = "OFFLINE_PRINTING"
@@ -68,6 +69,7 @@ class NetworkStatus:
 @dataclass
 class PrintStatus:
     cups_available: bool = True
+    cups_printers: list[str] = field(default_factory=list)
     cups_jobs: list[dict] = field(default_factory=list)
     cups_error: str = ""
     usb_devices: list[str] = field(default_factory=list)
@@ -229,6 +231,8 @@ def compute_tamagotchi_state(net: NetworkStatus, prn: PrintStatus) -> str:
         return STATE_OFFLINE
     if is_printing:
         return STATE_PRINTING
+    if not prn.usb_devices and not prn.cups_printers:
+        return STATE_NO_PRINTER
     return STATE_IDLE
 
 
@@ -439,6 +443,7 @@ class PrintMonitor:
         with self._lock:
             return PrintStatus(
                 cups_available=self._status.cups_available,
+                cups_printers=list(self._status.cups_printers),
                 cups_jobs=list(self._status.cups_jobs),
                 cups_error=self._status.cups_error,
                 usb_devices=list(self._status.usb_devices),
@@ -464,11 +469,12 @@ class PrintMonitor:
         cups_available = rc_o != 127
         cups_jobs = parse_lpstat_o(out_o) if rc_o == 0 else []
 
+        cups_printers: list[str] = []
         cups_error = ""
         if cups_available:
             rc_p, out_p, _ = self._cmd_runner(["lpstat", "-p"], 2.0)
             if rc_p == 0:
-                _, cups_error = parse_lpstat_p(out_p)
+                cups_printers, cups_error = parse_lpstat_p(out_p)
 
         # 2. Consultar puertos USB directos (/dev/usb/lp*)
         usb_devices = self._usb_finder()
@@ -540,6 +546,7 @@ class PrintMonitor:
                 stuck_reason = cups_error
 
             self._status.cups_available = cups_available
+            self._status.cups_printers = cups_printers
             self._status.cups_jobs = cups_jobs
             self._status.cups_error = cups_error
             self._status.usb_devices = usb_devices
@@ -576,6 +583,18 @@ def _build_art(state: str, tick: int) -> tuple[str, list[str], str, str]:
             "   |  [OK]  | zZ " if blink else "   |  [OK]  |    ",
         ]
         return FG_BRIGHT_GREEN, art, "REPOSO · ONLINE", "Listo y esperando nueva orden en Teleradio"
+
+    if state == STATE_NO_PRINTER:
+        face = "( ? _ ? )" if tick % 4 in (2, 3) else "( o _ O )"
+        qmark = "?" if tick % 2 == 0 else "!"
+        art = [
+            f"  .------------.  {qmark}",
+            f" | {face}  | ",
+            " |  SIN IMPRES. | ",
+            "  '------------'  ",
+            "   | [NO USB] |   ",
+        ]
+        return FG_BRIGHT_YELLOW, art, "SIN IMPRESORA", "No se detecta impresora USB ni cola CUPS"
 
     if state == STATE_PRINTING:
         faces = ["( ^ O ^ )", "( * u * )", "( ^ 0 ^ )", "( * o * )"]
@@ -793,6 +812,10 @@ def _demo_snapshot(step: int) -> tuple[NetworkStatus, PrintStatus]:
         (
             NetworkStatus(online=True, latency_ms=19, local_ip="192.168.1.45", interface="wlan0"),
             PrintStatus(cups_available=True, cups_jobs=[{"id": "Honeywell-4420", "printer": "Honeywell"}], usb_devices=["/dev/usb/lp0"], stuck=True, stuck_reason="Trabajo CUPS retenido (1m 35s)", stuck_seconds=95, session_count=14),
+        ),
+        (
+            NetworkStatus(online=True, latency_ms=22, local_ip="192.168.1.45", interface="wlan0", wifi_signal_pct=78, wifi_dbm=-58),
+            PrintStatus(cups_available=False, usb_devices=[], session_count=14),
         ),
     ]
     return scenarios[step % len(scenarios)]

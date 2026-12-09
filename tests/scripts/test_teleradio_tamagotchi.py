@@ -45,11 +45,18 @@ class TestParsers(unittest.TestCase):
 
 
 class TestStateMachine(unittest.TestCase):
-    def test_all_five_states_priority(self):
+    def test_all_six_states_priority(self):
         online_net = tg.NetworkStatus(online=True, local_ip="192.168.1.10", interface="wlan0")
         offline_net = tg.NetworkStatus(online=False, local_ip="192.168.1.10", interface="wlan0")
 
-        self.assertEqual(tg.compute_tamagotchi_state(online_net, tg.PrintStatus()), tg.STATE_IDLE)
+        self.assertEqual(
+            tg.compute_tamagotchi_state(online_net, tg.PrintStatus(usb_devices=["/dev/usb/lp0"])),
+            tg.STATE_IDLE,
+        )
+        self.assertEqual(
+            tg.compute_tamagotchi_state(online_net, tg.PrintStatus()),
+            tg.STATE_NO_PRINTER,
+        )
         self.assertEqual(
             tg.compute_tamagotchi_state(online_net, tg.PrintStatus(cups_jobs=[{"id": "P-1"}])),
             tg.STATE_PRINTING,
@@ -152,7 +159,7 @@ class TestRenderFrame(unittest.TestCase):
         self.assertNotIn("os.system", source)
 
         for cols, rows in ((80, 24), (120, 35)):
-            for step in range(5):
+            for step in range(6):
                 net, prn = tg._demo_snapshot(step)
                 frame = tg.render_frame(net, prn, cols, rows, tick=step, use_ascii=False, kiosk=True)
                 self.assertTrue(frame.startswith("\x1b[H"))
