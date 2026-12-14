@@ -115,6 +115,16 @@ export function renderOrderCard(order, techMap) {
           </button>
           <button
             type="button"
+            data-action="reprint"
+            data-id="${escapeHtml(order.id)}"
+            ${!isPrinted ? 'disabled' : ''}
+            title="${isPrinted ? 'Volver a imprimir etiqueta en la Honeywell' : 'Ya está en cola de impresión'}"
+            class="w-full sm:w-auto touch-btn px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-800 hover:text-blue-800 border-2 border-slate-300 hover:border-blue-300 font-bold text-sm flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            🖨️ ${isPrinted ? 'Reimprimir' : 'En cola'}
+          </button>
+          <button
+            type="button"
             data-action="copy-link"
             data-id="${escapeHtml(order.id)}"
             class="w-full sm:w-auto touch-btn px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border-2 border-slate-300 font-bold text-sm flex items-center justify-center gap-1"
